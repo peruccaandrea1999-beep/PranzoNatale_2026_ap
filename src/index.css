@@ -1,0 +1,67 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Fraunces", Georgia, serif;
+  --font-sans: "Manrope", system-ui, -apple-system, sans-serif;
+  --color-evergreen-950: #0b1410;
+  --color-evergreen-900: #111e18;
+  --color-evergreen-800: #16271f;
+  --color-evergreen-700: #1f352b;
+  --color-ivory: #f3ecdc;
+  --color-sage-muted: #98ab9f;
+  --color-champagne: #d8b46a;
+  --color-champagne-light: #f0d79a;
+  --color-pine-green: #5fbf8a;
+  --color-berry-red: #e5575f;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    font-family: var(--font-sans);
+    background-color: #0b1410;
+    color: #f3ecdc;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    background-color: #0b1410;
+    background-image:
+      radial-gradient(920px 520px at 88% -8%, rgba(31, 74, 51, 0.28), transparent 70%),
+      radial-gradient(680px 420px at -8% 28%, rgba(107, 31, 42, 0.18), transparent 70%);
+    background-attachment: fixed;
+    letter-spacing: 0.01em;
+  }
+
+  h1, h2, h3 {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+
+  button, a {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  :focus-visible {
+    outline: 2px solid #d8b46a;
+    outline-offset: 2px;
+  }
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

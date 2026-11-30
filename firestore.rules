@@ -1,8 +1,249 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    // Global default-deny safety net
     match /{document=**} {
-      allow read, write: if request.auth != null;
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'peruccaandrea1999@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // --- Validation Blueprints ---
+    function isValidDish(data) {
+      return data.keys().hasAll([
+          'eventId', 'name', 'section', 'order', 'quantity', 'dietary',
+          'bringers', 'reactions', 'notes', 'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'eventId', 'name', 'section', 'order', 'quantity', 'dietary',
+          'bringers', 'reactions', 'notes', 'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && data.eventId == 'natale-2026'
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+        && data.section is string && data.section.size() >= 1 && data.section.size() <= 40
+        && data.section in ['Pane', 'Antipasti', 'Portata principale', 'Dolci', 'Bevande & Vini']
+        && data.order is number
+        && data.quantity is string && data.quantity.size() <= 60
+        && data.dietary is string && data.dietary.size() <= 40
+        && data.dietary in ['', 'Vegetariano', 'Senza glutine', 'Senza lattosio', 'Vegano']
+        && data.bringers is map && data.bringers.size() <= 30
+        && data.reactions is map && data.reactions.size() <= 50
+        && data.notes is map && data.notes.size() <= 60
+        && isValidId(data.createdBy)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPoll(data) {
+      return data.keys().hasAll([
+          'eventId', 'question', 'options', 'votes', 'closed',
+          'createdBy', 'createdByName', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'eventId', 'question', 'options', 'votes', 'closed',
+          'createdBy', 'createdByName', 'createdAt', 'updatedAt'
+        ])
+        && data.eventId == 'natale-2026'
+        && data.question is string && data.question.size() >= 1 && data.question.size() <= 140
+        && data.options is list && data.options.size() >= 2 && data.options.size() <= 10
+        && data.options[0] is string && data.options[0].size() >= 1 && data.options[0].size() <= 100
+        && data.options[1] is string && data.options[1].size() >= 1 && data.options[1].size() <= 100
+        && data.votes is map && data.votes.size() <= 50
+        && data.closed is bool
+        && isValidId(data.createdBy)
+        && data.createdByName is string && data.createdByName.size() >= 1 && data.createdByName.size() <= 60
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidGuest(data, guestId) {
+      return data.keys().hasAll([
+          'eventId', 'uid', 'displayName', 'photoURL', 'rsvp',
+          'partySize', 'dietaryNotes', 'bringingSlippers', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'eventId', 'uid', 'displayName', 'photoURL', 'rsvp',
+          'partySize', 'dietaryNotes', 'bringingSlippers', 'createdAt', 'updatedAt'
+        ])
+        && data.eventId == 'natale-2026'
+        && data.uid == guestId
+        && isValidId(data.uid)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 60
+        && data.photoURL is string && data.photoURL.size() <= 500
+        && data.rsvp is string && data.rsvp.size() <= 10 && data.rsvp in ['yes', 'maybe', 'no']
+        && data.partySize is int && data.partySize >= 1 && data.partySize <= 6
+        && data.dietaryNotes is string && data.dietaryNotes.size() <= 160
+        && data.bringingSlippers is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMeta(data) {
+      return data.keys().hasAll(['version', 'updatedBy', 'updatedAt'])
+        && data.keys().hasOnly(['version', 'updatedBy', 'updatedAt'])
+        && data.version is int && data.version >= 1 && data.version <= 1000
+        && data.updatedBy == request.auth.uid
+        && isValidId(data.updatedBy)
+        && data.updatedAt == request.time;
+    }
+
+    // --- Collections ---
+
+    match /dishes/{dishId} {
+      allow get: if isVerifiedUser() && isValidId(dishId) && existing().eventId == 'natale-2026';
+      allow list: if isVerifiedUser() && existing().eventId == 'natale-2026';
+
+      allow create: if isVerifiedUser()
+        && isValidId(dishId)
+        && isValidDish(incoming())
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(dishId)
+        && isValidDish(incoming())
+        && incoming().eventId == existing().eventId
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action 1: Guest toggles their own "Lo porto io" status
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly(['bringers', 'updatedAt'])
+            && incoming().bringers.diff(existing().bringers).affectedKeys().hasOnly([request.auth.uid])
+            && (!(request.auth.uid in incoming().bringers) || (incoming().bringers[request.auth.uid] is string && incoming().bringers[request.auth.uid].size() >= 1 && incoming().bringers[request.auth.uid].size() <= 40))
+          ) ||
+          // Action 2: Guest toggles their own like/dislike reaction
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly(['reactions', 'updatedAt'])
+            && incoming().reactions.diff(existing().reactions).affectedKeys().hasOnly([request.auth.uid])
+            && (!(request.auth.uid in incoming().reactions) || incoming().reactions[request.auth.uid] in ['up', 'down'])
+          ) ||
+          // Action 3: Guest adds 1 new note or removes 1 existing note (no bulk wiping/overwriting)
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly(['notes', 'updatedAt'])
+            && incoming().notes.diff(existing().notes).changedKeys().size() == 0
+            && (
+              (incoming().notes.diff(existing().notes).addedKeys().size() == 1 && incoming().notes.diff(existing().notes).removedKeys().size() == 0) ||
+              (incoming().notes.diff(existing().notes).removedKeys().size() == 1 && incoming().notes.diff(existing().notes).addedKeys().size() == 0)
+            )
+          ) ||
+          // Action 4: Creator or Admin updates dish details or official seed metadata
+          (
+            (existing().createdBy == request.auth.uid || isAdmin())
+            && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'section', 'order', 'quantity', 'dietary', 'bringers', 'updatedAt'])
+          )
+        );
+
+      allow delete: if isVerifiedUser()
+        && isValidId(dishId)
+        && (existing().createdBy == request.auth.uid || isAdmin());
+    }
+
+    match /polls/{pollId} {
+      allow get: if isVerifiedUser() && isValidId(pollId) && existing().eventId == 'natale-2026';
+      allow list: if isVerifiedUser() && existing().eventId == 'natale-2026';
+
+      allow create: if isVerifiedUser()
+        && isValidId(pollId)
+        && isValidPoll(incoming())
+        && incoming().createdBy == request.auth.uid
+        && incoming().closed == false
+        && incoming().votes.size() == 0
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(pollId)
+        && isValidPoll(incoming())
+        && incoming().eventId == existing().eventId
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdByName == existing().createdByName
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action 1: Vote on an open poll (only own UID vote key)
+          (
+            existing().closed == false
+            && incoming().diff(existing()).affectedKeys().hasOnly(['votes', 'updatedAt'])
+            && incoming().votes.diff(existing().votes).affectedKeys().hasOnly([request.auth.uid])
+            && (!(request.auth.uid in incoming().votes) || (incoming().votes[request.auth.uid] is int && incoming().votes[request.auth.uid] >= 0 && incoming().votes[request.auth.uid] < existing().options.size()))
+          ) ||
+          // Action 2: Close poll (terminal state lock; admin can reopen)
+          (
+            (existing().createdBy == request.auth.uid || isAdmin())
+            && incoming().diff(existing()).affectedKeys().hasOnly(['closed', 'updatedAt'])
+            && (existing().closed == false || isAdmin())
+          )
+        );
+
+      allow delete: if isVerifiedUser()
+        && isValidId(pollId)
+        && (existing().createdBy == request.auth.uid || isAdmin());
+    }
+
+    match /guests/{guestId} {
+      allow get: if isVerifiedUser() && isValidId(guestId) && existing().eventId == 'natale-2026';
+      allow list: if isVerifiedUser() && existing().eventId == 'natale-2026';
+
+      allow create: if isVerifiedUser()
+        && isValidId(guestId)
+        && request.auth.uid == guestId
+        && isValidGuest(incoming(), guestId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(guestId)
+        && (request.auth.uid == guestId || isAdmin())
+        && isValidGuest(incoming(), guestId)
+        && incoming().eventId == existing().eventId
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'photoURL', 'rsvp', 'partySize', 'dietaryNotes', 'bringingSlippers', 'updatedAt'
+        ]);
+
+      allow delete: if isVerifiedUser()
+        && isValidId(guestId)
+        && (request.auth.uid == guestId || isAdmin());
+    }
+
+    match /meta/{docId} {
+      allow get: if isVerifiedUser() && docId == 'menu';
+      allow create, update: if isVerifiedUser() && docId == 'menu' && isValidMeta(incoming());
+    }
+
+    match /admins/{adminUid} {
+      allow get: if isVerifiedUser() && isValidId(adminUid) && request.auth.uid == adminUid;
     }
   }
 }
