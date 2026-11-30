@@ -1,59 +1,95 @@
-# Pranzo del 6 dicembre 🎅
+# Pranzo del 6 dicembre
 
-App statica (un solo `index.html`) con Firebase Auth (Google) + Firestore in tempo reale.
-Nessuna build: si pubblica su Netlify trascinando la cartella.
+Applicazione web in **React + TypeScript + Tailwind CSS + Firebase** (Google Auth + Cloud Firestore in tempo reale) per organizzare insieme il pranzo di Natale del 6 dicembre:
 
-## 1. Crea il progetto Firebase (gratis, piano Spark)
-1. https://console.firebase.google.com → **Aggiungi progetto**.
-2. **Build → Authentication → Inizia → Google → Abilita** (scegli un'email di supporto).
-3. **Build → Firestore Database → Crea database** (modalità produzione, regione `eur3` o `europe-west`).
-4. Scheda **Regole**: incolla il contenuto di `firestore.rules` → **Pubblica**.
-5. **Impostazioni progetto (ingranaggio) → Le tue app → Web (</>)** → registra l'app e copia l'oggetto `firebaseConfig`.
-6. Incollalo in `index.html` al posto dei valori `INCOLLA_QUI`.
+- **Menu collaborativo**: vota i piatti, segna in un clic **"Lo porto io"**, aggiungi/modifica portate, lascia note e filtra per portata o stato.
+- **Ospiti & Spesa**: conferma presenza (RSVP), numero di persone, allergie/intolleranze, promemoria pantofole, riepilogo raggruppato per persona e copia pronta per **WhatsApp**.
+- **Sondaggi**: crea sondaggi in tempo reale, vota, chiudi le votazioni.
+- **Pronta per GitHub Pages**: include `base: './'` in `vite.config.ts` e il workflow automatico `.github/workflows/deploy.yml`.
 
-## 2. Pubblica su Netlify
-1. https://app.netlify.com/drop → trascina la cartella `pranzo-natale`.
-2. Copia l'URL ottenuto (es. `https://nome-casuale.netlify.app`).
+---
 
-## 3. Autorizza il dominio (passaggio che si dimentica sempre)
-Firebase → **Authentication → Impostazioni → Domini autorizzati → Aggiungi dominio** → incolla il dominio Netlify (senza https://).
-Senza questo, il login Google dà errore `auth/unauthorized-domain`.
+## Pubblicazione su GitHub Pages (Procedura consigliata — Automatica)
 
-## 4. Primo avvio
-Accedi, nel menu vuoto premi **Carica il menu del 6 dicembre** (una volta sola).
+L'app utilizza Vite e va compilata prima della pubblicazione: grazie al file `.github/workflows/deploy.yml` già incluso nel repository, **GitHub compila e pubblica l'app da solo** ad ogni modifica.
 
-## Note
-- Like o dislike su ogni piatto (tocca di nuovo per togliere) e note per piatto.
-- "Lo porto io": più persone possono segnarsi sullo stesso piatto. I piatti [F&D] partono già assegnati a "F&D".
-- La chiave Firebase nel codice è pubblica per natura: la sicurezza sta nelle regole.
-- Per limitare l'accesso solo ai tuoi 11 invitati, sostituisci la regola con:
-  `allow read, write: if request.auth != null && request.auth.token.email in ['a@gmail.com','b@gmail.com'];`
+### 1. Carica il progetto su GitHub
+1. Vai su [github.com](https://github.com) e crea un nuovo repository (es. `pranzo-natale`, pubblico oppure privato con piano Pro).
+2. Carica tutti i file del progetto sul branch `main` (includendo la cartella nascosta `.github/workflows/deploy.yml`, `src/`, `public/`, `package.json`, `vite.config.ts`, `firebase-applet-config.json`, `firestore.rules`, `index.html`).
+   - Da terminale:
+     ```bash
+     git init
+     git branch -M main
+     git add .
+     git commit -m "Pranzo del 6 dicembre"
+     git remote add origin https://github.com/TUOUTENTE/pranzo-natale.git
+     git push -u origin main
+     ```
 
-## App installabile (PWA)
-Il sito è già una PWA: manifest, service worker e icone sono inclusi.
-- **Android/Chrome**: menu ⋮ → *Installa app*.
-- **iPhone/Safari**: Condividi → *Aggiungi a Home*.
-- Per cambiare logo sostituisci i file in `icons/` mantenendo nomi e dimensioni.
-- Se modifichi i file dopo il primo deploy, incrementa `CACHE = "pranzo-v1"` in `sw.js`.
+### 2. Attiva GitHub Pages con GitHub Actions
+1. Nel repository GitHub apri **Settings → Pages**.
+2. Sotto **Build and deployment → Source**, seleziona **GitHub Actions** (non "Deploy from a branch").
+3. Vai nella scheda **Actions** del repository: vedrai partire il workflow **Deploy su GitHub Pages**.
+   - Se non parte automaticamente al primo caricamento, clicca su **Deploy su GitHub Pages → Run workflow → Run workflow**.
+4. Dopo 1–2 minuti il sito sarà online all'indirizzo:
+   `https://TUOUTENTE.github.io/pranzo-natale/`
 
-## Aggiornamento automatico del menu
-Alla prima apertura dopo il deploy, l'app allinea da sola il database al menu aggiornato (assegnazioni M&E, F&D, M&M, G&E, L, nuovo piatto "Tomini", ordine delle portate). Voti, note e piatti aggiunti dagli utenti restano intatti. Per rifarlo in futuro aumenta `MENU_VERSION` in `index.html`.
+### 3. Autorizza il dominio GitHub su Firebase (PASSAGGIO OBBLIGATORIO)
+Senza questo passaggio il pulsante **Accedi con Google** mostrerà un errore (`auth/unauthorized-domain`) su GitHub Pages.
 
-## Struttura e velocità
-- Pagine separate con barra in basso: **Menu**, **Sondaggi**, **Impostazioni** (anche via `#menu`, `#polls`, `#settings`).
-- Cache offline di Firestore e dei file Firebase/font nel service worker: dalla seconda apertura l'app parte quasi subito.
+1. Apri la [Console Firebase](https://console.firebase.google.com) e seleziona il progetto configurato in `firebase-applet-config.json`.
+2. Nel menu laterale vai su **Build → Authentication → Settings (Impostazioni) → Authorized domains (Domini autorizzati)**.
+3. Clicca **Add domain (Aggiungi dominio)** e inserisci **solo il dominio** senza `https://` e senza il nome del repository:
+   ```text
+   TUOUTENTE.github.io
+   ```
+4. Salva. Da questo momento il login Google funzionerà regolarmente sul link GitHub Pages.
 
-## Lettura veloce del database
-- Il menu viene mostrato subito dalla copia salvata sul telefono, mentre Firebase si carica e si sincronizza.
-- Firestore usa il rilevamento automatico del long polling (evita i ritardi su reti/iOS che bloccano lo streaming).
-- Sondaggi e versione del menu si caricano solo quando servono.
+### 4. Verifica Database e Regole Firestore
+Il progetto usa il database Firestore configurato in `firebase-applet-config.json` (campo `firestoreDatabaseId`) e le regole presenti in `firestore.rules`.
 
-## Diagnostica salvataggio
-In alto compare lo stato (Collegamento / Salvataggio / Sincronizzato / Offline). Se una modifica viene rifiutata compare un messaggio chiaro (es. "Permesso negato": ripubblica le regole Firestore). In Impostazioni → Stato trovi account, database e modifiche in attesa.
+- Se usi il **progetto Firebase già collegato**: le regole sono già pubblicate e il database è già pronto; al primo accesso il menu del 6 dicembre si carica automaticamente.
+- Se vuoi collegare un **tuo progetto Firebase personale**:
+  1. In Firebase Console abilita **Authentication → Sign-in method → Google**.
+  2. Crea un database **Firestore Database** in modalità produzione (es. `europe-west`).
+  3. Copia i parametri della tua Web App dentro `firebase-applet-config.json` (se usi il database predefinito di Firebase imposta `"firestoreDatabaseId": "(default)"`).
+  4. Nella scheda **Firestore → Regole (Rules)** incolla il contenuto di `firestore.rules`, aggiorna l'email admin se necessario e premi **Pubblica**.
 
-## Hosting gratuito su GitHub Pages
-1. Su github.com crea un repository **pubblico** (es. `pranzo-natale`).
-2. *Add file → Upload files*: trascina il CONTENUTO della cartella (index.html, sw.js, manifest.webmanifest, cartella icons…) → Commit.
-3. *Settings → Pages → Deploy from a branch → main / (root) → Save*.
-4. Dopo 1–2 minuti il sito è su `https://TUOUTENTE.github.io/pranzo-natale/`.
-5. In Firebase → Authentication → Impostazioni → Domini autorizzati aggiungi `TUOUTENTE.github.io` (solo il dominio).
+---
+
+## Alternativa: Build manuale in locale
+
+Se preferisci compilare sul tuo computer invece di usare GitHub Actions:
+
+```bash
+npm install
+npm run build
+```
+
+Verrà generata la cartella `dist/` pronta da pubblicare su qualsiasi hosting statico (GitHub Pages da branch `gh-pages`, Netlify, Vercel, Cloudflare Pages).
+
+Per testare in locale prima di pubblicare:
+
+```bash
+npm run dev
+```
+
+L'app si aprirà su `http://localhost:3000`.
+
+---
+
+## Risoluzione problemi comuni su GitHub Pages
+
+| Problema | Causa | Soluzione |
+| --- | --- | --- |
+| Pagina bianca su `github.io` | GitHub Pages sta servendo i sorgenti (`main / root`) invece della build di Vite | In **Settings → Pages → Source** seleziona **GitHub Actions** e lancia il workflow `Deploy su GitHub Pages` |
+| Errore login Google (`auth/unauthorized-domain`) | Dominio `TUOUTENTE.github.io` non autorizzato | Aggiungi `TUOUTENTE.github.io` in **Firebase → Authentication → Settings → Authorized domains** |
+| Errore "Permesso negato" al clic su "Lo porto io" | Regole Firestore non pubblicate sul database attivo | Pubblica il contenuto di `firestore.rules` nella scheda **Regole** del database indicato in `firebase-applet-config.json` |
+| Immagini non visibili dopo il deploy | Cache del vecchio Service Worker | Ricarica forzatamente la pagina (Ctrl+F5 / svuota dati sito); il nuovo `index.html` rimuove automaticamente i vecchi Service Worker |
+
+---
+
+## Note sulla sicurezza
+
+- La chiave `apiKey` dentro `firebase-applet-config.json` è un identificativo pubblico lato client previsto da Firebase; la protezione reale dei dati è garantita dalle **Firestore Security Rules** (`firestore.rules`).
+- Prima di condividere l'app al di fuori del tuo gruppo di invitati, verifica e personalizza `firestore.rules` (ad esempio restringendo l'accesso a una lista specifica di email autorizzate).

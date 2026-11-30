@@ -4,6 +4,9 @@ import { Plus, Search, Utensils, X } from 'lucide-react';
 import { daysUntilLunch, firstName, SECTIONS } from '../constants/menuSeed';
 import type { Dish, DishFilter, Guest, ReactionValue, Section } from '../types';
 import { DishCard } from './DishCard';
+import heroTableImg from '../assets/images/hero_christmas_table_1796027265391.jpg';
+import bagnaCaudaImg from '../assets/images/feast_bagna_cauda_1796027265387.jpg';
+import panettoneImg from '../assets/images/feast_panettone_1796027266761.jpg';
 
 interface MenuTabProps {
   user: User;
@@ -98,7 +101,7 @@ export function MenuTab({
         <div className="relative min-h-[240px] sm:min-h-[260px] flex flex-col justify-end p-6 sm:p-8">
           {!heroImgErr ? (
             <img
-              src="/src/assets/images/hero_christmas_table_1796027265391.jpg"
+              src={heroTableImg}
               alt="Tavola natalizia del 6 dicembre apparecchiata a lume di candela"
               referrerPolicy="no-referrer"
               onError={() => setHeroImgErr(true)}
@@ -365,7 +368,7 @@ export function MenuTab({
                     <div className="lg:col-span-5 relative min-h-[190px] bg-[#16271f]">
                       {!bagnaImgErr ? (
                         <img
-                          src="/src/assets/images/feast_bagna_cauda_1796027265387.jpg"
+                          src={bagnaCaudaImg}
                           alt="Fujòt di terracotta con bagna cauda fumante e verdure invernali piemontesi"
                           referrerPolicy="no-referrer"
                           onError={() => setBagnaImgErr(true)}
@@ -396,7 +399,7 @@ export function MenuTab({
                     <div className="lg:col-span-5 relative min-h-[180px] bg-[#16271f]">
                       {!panettoneImgErr ? (
                         <img
-                          src="/src/assets/images/feast_panettone_1796027266761.jpg"
+                          src={panettoneImg}
                           alt="Panettone artigianale servito con crema al mascarpone a lume di candela"
                           referrerPolicy="no-referrer"
                           onError={() => setPanettoneImgErr(true)}

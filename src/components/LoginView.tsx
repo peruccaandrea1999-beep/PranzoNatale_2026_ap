@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ArrowRight, Calendar, Users, Utensils } from 'lucide-react';
 import { daysUntilLunch } from '../constants/menuSeed';
+import heroTableImg from '../assets/images/hero_christmas_table_1796027265391.jpg';
 
 interface LoginViewProps {
   onLogin: () => Promise<void>;
@@ -88,7 +89,7 @@ export function LoginView({ onLogin, loading }: LoginViewProps) {
           <div className="lg:col-span-6 relative rounded-2xl overflow-hidden border border-white/10 min-h-[300px] lg:min-h-[460px] bg-[#111e18]">
             {!imgError ? (
               <img
-                src="/src/assets/images/hero_christmas_table_1796027265391.jpg"
+                src={heroTableImg}
                 alt="Tavola natalizia illuminata da candele con pane artigianale, vino rosso e rametti di rosmarino"
                 referrerPolicy="no-referrer"
                 onError={() => setImgError(true)}

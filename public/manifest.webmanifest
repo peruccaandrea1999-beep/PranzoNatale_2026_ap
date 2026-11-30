@@ -1,0 +1,11 @@
+{
+  "name": "Pranzo del 6 dicembre",
+  "short_name": "Pranzo 6/12",
+  "description": "Organizza in tempo reale il menu del pranzo di Natale del 6 dicembre: vota i piatti, segna cosa porti, conferma la presenza e partecipa ai sondaggi.",
+  "lang": "it",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b1410",
+  "theme_color": "#0b1410"
+}
