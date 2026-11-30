@@ -27,6 +27,7 @@ import { PollsTab } from './components/PollsTab';
 import { SettingsTab } from './components/SettingsTab';
 import { ToastStack } from './components/Toast';
 import { EVENT_ID, SECTIONS } from './constants/menuSeed';
+import { usePWAInstall } from './hooks/usePWAInstall';
 import {
   auth,
   db,
@@ -90,6 +91,7 @@ export function App() {
 
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const autoSeedAttempted = useRef(false);
+  const pwa = usePWAInstall();
 
   const pushToast = useCallback(
     (message: string, variant: ToastItem['variant'] = 'info') => {
@@ -595,9 +597,11 @@ export function App() {
           <SettingsTab
             user={user}
             dishes={dishes}
+            pwa={pwa}
             onSyncSeed={handleSyncSeed}
             onCopySummary={handleCopySummary}
             onLogout={handleLogout}
+            onNotify={pushToast}
           />
         )}
       </main>

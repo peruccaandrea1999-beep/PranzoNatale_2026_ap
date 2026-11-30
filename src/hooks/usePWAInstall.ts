@@ -1,0 +1,73 @@
+import { useCallback, useEffect, useState } from 'react';
+
+interface BeforeInstallPromptEvent extends Event {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed'; platform: string }>;
+}
+
+export interface PWAInstallState {
+  canPromptNative: boolean;
+  isInstalled: boolean;
+  isIOS: boolean;
+  isAndroid: boolean;
+  triggerNativeInstall: () => Promise<'accepted' | 'dismissed' | 'unavailable'>;
+}
+
+export function usePWAInstall(): PWAInstallState {
+  const [deferredPrompt, setDeferredPrompt] =
+    useState<BeforeInstallPromptEvent | null>(null);
+  const [isInstalled, setIsInstalled] = useState(false);
+  const [isIOS, setIsIOS] = useState(false);
+  const [isAndroid, setIsAndroid] = useState(false);
+
+  useEffect(() => {
+    const standalone =
+      window.matchMedia('(display-mode: standalone)').matches ||
+      (window.navigator as unknown as { standalone?: boolean }).standalone === true;
+    setIsInstalled(standalone);
+
+    const ua = window.navigator.userAgent.toLowerCase();
+    const iosDevice =
+      /iphone|ipad|ipod/.test(ua) ||
+      (ua.includes('macintosh') && 'ontouchend' in document);
+    setIsIOS(iosDevice);
+    setIsAndroid(/android/.test(ua));
+
+    const handleBeforeInstallPrompt = (e: Event) => {
+      e.preventDefault();
+      setDeferredPrompt(e as BeforeInstallPromptEvent);
+    };
+
+    const handleAppInstalled = () => {
+      setIsInstalled(true);
+      setDeferredPrompt(null);
+    };
+
+    window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+    window.addEventListener('appinstalled', handleAppInstalled);
+
+    return () => {
+      window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+      window.removeEventListener('appinstalled', handleAppInstalled);
+    };
+  }, []);
+
+  const triggerNativeInstall = useCallback(async () => {
+    if (!deferredPrompt) return 'unavailable' as const;
+    await deferredPrompt.prompt();
+    const { outcome } = await deferredPrompt.userChoice;
+    if (outcome === 'accepted') {
+      setIsInstalled(true);
+      setDeferredPrompt(null);
+    }
+    return outcome;
+  }, [deferredPrompt]);
+
+  return {
+    canPromptNative: Boolean(deferredPrompt),
+    isInstalled,
+    isIOS,
+    isAndroid,
+    triggerNativeInstall,
+  };
+}

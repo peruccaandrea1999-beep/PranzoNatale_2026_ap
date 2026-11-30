@@ -56,7 +56,6 @@
     <link rel="icon" type="image/png" sizes="48x48" href="./icons/favicon-48.png" />
     <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
-    <link rel="manifest" href="./manifest.webmanifest" />
 
     <!-- Schema.org Structured Data -->
     <script type="application/ld+json">
@@ -81,13 +80,6 @@
   </head>
   <body class="bg-[#0b1410] text-[#f3ecdc] antialiased selection:bg-[#d8b46a]/30 selection:text-[#f0d79a]">
     <div id="root"></div>
-    <script>
-      if ('serviceWorker' in navigator) {
-        navigator.serviceWorker.getRegistrations().then(function (regs) {
-          regs.forEach(function (r) { r.unregister(); });
-        }).catch(function () {});
-      }
-    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
